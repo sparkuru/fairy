@@ -1,0 +1,44 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": {
+    "next_macro": "F8",
+    "fire": "F9",
+    "next_profile": "F10",
+    "quit": "F12"
+  },
+  "profiles": [
+    {
+      "name": "艾尔海森",
+      "macros": [
+        {
+          "name": "三镜：N3D × 2 → N1C → N3D × 2",
+          "steps": [
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 350],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 650],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 570],
+            ["mouse_down", "right"], ["delay", 60], ["mouse_up", "right"], ["delay", 360],
+
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 350],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 650],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 570],
+            ["mouse_down", "right"], ["delay", 60], ["mouse_up", "right"], ["delay", 360],
+
+            ["mouse_down", "left"], ["delay", 650], ["mouse_up", "left"], ["delay", 900],
+
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 350],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 650],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 570],
+            ["mouse_down", "right"], ["delay", 60], ["mouse_up", "right"], ["delay", 360],
+
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 350],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 650],
+            ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 570],
+            ["mouse_down", "right"], ["delay", 60], ["mouse_up", "right"]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": {
+    "next_macro": "F8",
+    "fire": "F9",
+    "next_profile": "F10",
+    "quit": "F12"
+  },
+  "profiles": [
+    {
+      "name": "示例配置",
+      "window": "",
+      "macros": [
+        {
+          "name": "单次动作示例",
+          "loop": false,
+          "steps": [
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_up", "left"], ["delay", 100],
+            ["mouse_click", "right"]
+          ]
+        },
+        {
+          "name": "指定次数循环示例",
+          "steps": [
+            ["loop", 3, 100, [
+              ["mouse_click", "left"]
+            ]]
+          ]
+        },
+        {
+          "name": "按住执行示例",
+          "hold": true,
+          "steps": [
+            ["move", -10, 0], ["delay", 10]
+          ]
+        }
+      ]
+    }
+  ]
+}

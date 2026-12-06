@@ -1,0 +1,44 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": {
+    "next_macro": "F8",
+    "fire": "F9",
+    "next_profile": "F10",
+    "quit": "F12"
+  },
+  "profiles": [
+    {
+      "name": "胡桃",
+      "macros": [
+        {
+          "name": "AAZ*10",
+          "loop": false,
+          "steps": [
+            ["loop", 10, 0, [
+
+              ["mouse_down", "left"], 
+              ["delay", 50], ["mouse_up", "left"], 
+
+              ["delay", 215], ["mouse_down", "left"], 
+              ["delay", 55], ["mouse_up", "left"],
+
+              ["delay", 20], ["mouse_down", "left"],
+              ["delay", 270], ["mouse_up", "left"], 
+              
+              ["delay", 20], ["key_down", "shift"],
+              ["delay", 50], ["key_up", "shift"], 
+              
+              ["delay", 20], ["key_down", "s"], 
+              ["delay", 50], ["key_up", "s"], 
+              
+              ["delay", 100], ["key_down", "w"], 
+              ["delay", 50], ["key_up", "w"]
+            ]]
+          ]
+        }
+      ]
+    }
+  ]
+}

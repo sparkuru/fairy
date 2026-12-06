@@ -1,0 +1,65 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": {
+    "next_macro": "F8",
+    "fire": "F9",
+    "next_profile": "F10",
+    "quit": "F12"
+  },
+  "profiles": [
+    {
+      "name": "双玛头",
+      "macros": [
+        {
+          "name": "z+(szszzp)*3",
+          "steps": [
+            ["mouse_down", "left"], ["delay", 360],
+            ["mouse_up", "left"], ["delay", 50],
+
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 70],
+            ["mouse_up", "left"], ["delay", 50],
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 1000],
+            ["mouse_up", "left"], ["delay", 600],
+
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 70],
+            ["mouse_up", "left"], ["delay", 50],
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 1000],
+            ["mouse_up", "left"], ["delay", 600],
+
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 70],
+            ["mouse_up", "left"], ["delay", 50],
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 1000],
+            ["mouse_up", "left"], ["delay", 600]
+          ]
+        },
+        {
+          "name": "szszzp",
+          "steps": [
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 70],
+            ["mouse_up", "left"], ["delay", 50],
+            ["mouse_down", "left"], ["delay", 200],
+            ["mouse_down", "right"], ["delay", 50],
+            ["mouse_up", "right"], ["delay", 1000],
+            ["mouse_up", "left"], ["delay", 600]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": { "fire": "F9", "quit": "F12" },
+  "profiles": [
+    {
+      "name": "默认",
+      "macros": [
+        { "name": "左键长按", "steps": [["mouse_down", "left"], ["delay", 1290], ["mouse_up", "left"]] }
+      ]
+    }
+  ]
+}

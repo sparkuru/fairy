@@ -1,0 +1,27 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": true,
+  "hotkeys": { "next_macro": "F8", "fire": "F9", "next_profile": "F10", "quit": "F12" },
+  "profiles": [
+    {
+      "name": "桌面",
+      "window": "",
+      "macros": [
+        { "name": "空闲", "steps": [["delay", 50]] }
+      ]
+    },
+    {
+      "name": "游戏",
+      "window": "Counter-Strike",
+      "macros": [
+        { "name": "单发", "steps": [["mouse_down", "left"], ["delay", 60], ["mouse_up", "left"], ["delay", 140]] },
+        { "name": "连点", "loop": true, "steps": [["mouse_click", "left"], ["delay", 45]] },
+        { "name": "点射两连", "steps": [
+          ["mouse_click", "left"], ["delay", 120],
+          ["mouse_click", "left"], ["delay", 400]
+        ]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "switch_button": "x1",
+  "fire_button": "x2",
+  "auto_window": false,
+  "hotkeys": {
+    "next_macro": "F8",
+    "fire": "F9",
+    "next_profile": "F10",
+    "quit": "F12"
+  },
+  "profiles": [
+    {
+      "name": "那维莱特",
+      "macros": [
+        {
+          "name": "古龙之大权",
+          "hold": true,
+          "steps": [
+            ["move", -800, 0],
+            ["delay", 10]
+          ]
+        }
+      ]
+    }
+  ]
+}
