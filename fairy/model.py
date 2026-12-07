@@ -6,9 +6,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from .keys import KEYS, valid_key
+from .template import TemplateConfigError, load_template
+
 BUTTONS = ("left", "right", "middle", "x1", "x2")
 ACTIONS = ("mouse_down", "mouse_up", "mouse_click", "delay", "move", "key_down", "key_up", "loop")
-KEYS = tuple("abcdefghijklmnopqrstuvwxyz0123456789") + ("shift", "space")
 HOTKEY_SLOTS = ("next_macro", "fire", "next_profile", "quit")
 MAX_DELAY_MS = 600_000
 MAX_MOVE = 10_000
@@ -63,8 +65,8 @@ class Step:
             if len(raw) < 2:
                 raise ConfigError(f"{action} step needs a key name")
             key = str(raw[1]).lower()
-            if key not in KEYS:
-                raise ConfigError(f"unknown key {key!r}, use A-Z, 0-9, shift or space")
+            if not valid_key(key):
+                raise ConfigError(f"unknown key {key!r}; see the configuration reference for supported keys")
             return Step(action=action, key=key)
         if action == "delay":
             if len(raw) < 2:
@@ -153,9 +155,9 @@ class Profile:
 class AppConfig:
     """Everything the runtime needs."""
 
-    switch_button: str = "x1"
-    fire_button: str = "x2"
-    auto_window: bool = True
+    switch_button: str
+    fire_button: str
+    auto_window: bool
     hotkeys: dict[str, str] = field(default_factory=dict)
     profiles: list[Profile] = field(default_factory=list)
 
@@ -164,8 +166,18 @@ class AppConfig:
         """Validate the top-level config object."""
         if not isinstance(raw, dict):
             raise ConfigError(f"config root must be an object, got {type(raw).__name__}")
-        switch = str(raw.get("switch_button", "x1")).lower()
-        fire = str(raw.get("fire_button", "x2")).lower()
+        try:
+            defaults = load_template()
+        except TemplateConfigError as exc:
+            raise ConfigError(str(exc)) from exc
+        for name in ("switch_button", "fire_button", "auto_window"):
+            if name not in defaults:
+                raise ConfigError(f"config template is missing {name}")
+        default_hotkeys = defaults.get("hotkeys")
+        if not isinstance(default_hotkeys, dict):
+            raise ConfigError("config template hotkeys must be an object")
+        switch = str(raw.get("switch_button", defaults["switch_button"])).lower()
+        fire = str(raw.get("fire_button", defaults["fire_button"])).lower()
         for name, value in (("switch_button", switch), ("fire_button", fire)):
             if value not in BUTTONS:
                 raise ConfigError(f"{name} must be one of {BUTTONS}, got {value!r}")
@@ -174,7 +186,7 @@ class AppConfig:
         hotkeys = raw.get("hotkeys", {})
         if not isinstance(hotkeys, dict):
             raise ConfigError("hotkeys must be an object")
-        for slot in hotkeys:
+        for slot in (*default_hotkeys, *hotkeys):
             if slot not in HOTKEY_SLOTS:
                 raise ConfigError(f"unknown hotkey slot {slot!r}, use one of {HOTKEY_SLOTS}")
         profiles = [Profile.from_dict(item) for item in raw.get("profiles", [])]
@@ -183,8 +195,8 @@ class AppConfig:
         return AppConfig(
             switch_button=switch,
             fire_button=fire,
-            auto_window=bool(raw.get("auto_window", True)),
-            hotkeys={str(k): str(v) for k, v in hotkeys.items()},
+            auto_window=bool(raw.get("auto_window", defaults["auto_window"])),
+            hotkeys={str(k): str(v) for k, v in {**default_hotkeys, **hotkeys}.items()},
             profiles=profiles,
         )
 

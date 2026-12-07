@@ -2,7 +2,7 @@
 
 `fairy/model.py` 和 `config.py` 负责数据模型与配置，`engine.py` 按步骤调用注入函数并管理回放线程，`cli.py` 负责命令行。配置、列表和单宏预演不需要加载系统输入后端。
 
-`fairy/backends/` 根据 `sys.platform` 选择原生后端。当前只有 `windows/`，其中 `win32.py` 绑定系统调用，`hook.py` 监听侧键和前台窗口，`hotkeys.py` 注册热键，`app.py` 将钩子、回放线程和消息循环接起来。后端为命令行提供 `run`、`send_mouse`、`send_key`、`send_move`（相对位移）和 `structure_sizes`；增加其他平台需要实现相应能力和后端选择，并在目标系统验证。
+`fairy/backends/` 根据 `sys.platform` 选择原生后端。`windows/` 使用系统钩子和 `SendInput`；`linux/` 通过 XInput2 监听输入，并使用 XTest 回放。后端为命令行提供 `run`、`record`、`send_mouse`、`send_key` 和 `send_move`；Win32 结构体自检只在 Windows 执行。
 
 原先的 `fairy.app`、`fairy.hook`、`fairy.hotkeys` 和 `fairy.win32` 模块已移动到 `fairy.backends.windows` 下；直接导入这些内部模块的代码需要更新路径。命令行入口 `python -m fairy` 保持不变。
 
@@ -15,12 +15,19 @@
 - 主线程通过 `PeekMessageW` 处理热键，并每约 0.5 秒检查配置文件和前台窗口；重载会先停止回放，再在消息线程上重新注册变更的热键。
 - 无效的文件快照不会替换当前配置；热键注册失败时尝试恢复旧绑定，并定期重试。
 
+## Linux X11 运行模型
+
+- 使用 XInput 2.1 在 X11 根窗口监听键盘和鼠标按钮，并按设备来源排除 XTest 虚拟设备，防止回放再次触发宏。
+- 使用 XTest 回放鼠标、键盘和相对位移；常用按键名称跨平台，少见键可用 X11 键码表示。
+- 侧键、热键、配置重载和按住执行复用通用回放引擎；热键不独占输入，仍会发送给前台应用。窗口自动切换读取 X11 窗口管理器的活动窗口标题。
+
 ## 平台与限制
 
 | 平台 | 当前状态 |
 | --- | --- |
 | Windows | 提供完整原生输入后端。原项目曾在 Windows 11 IoT LTSC 26100 验证结构体、钩子、预演、循环停止和 F12 退出；本次目录重组后的实机运行尚待复测。 |
-| Linux | 无宏输入后端；配置、单宏预演、自检和单元测试已在 Linux 上验证。独立 HID++ 工具有 Linux 后端，硬件操作尚未在本次验证。 |
+| Linux X11 | 支持录制、宏回放、侧键、热键、配置重载和窗口标题切换；需要 XInput 2.1 与 XTest。已使用隔离 Xvfb 验证事件收发，物理设备尚未实测。 |
+| Linux Wayland | 原生 Wayland 全局输入未实现，请使用 X11 会话。 |
 | macOS 和其他系统 | 无宏输入后端；通用配置和预演代码不依赖 Windows API，但尚未在这些系统验证。HID++ 工具不支持 macOS。 |
 
 Windows 的 `SendInput` 需要交互式桌面；服务、SSH 或计划任务的 session 0 可能返回 `ERROR_ACCESS_DENIED (5)`。部分游戏使用独占输入或过滤注入事件，软件宏可能无效，需要设备板载宏或其他方式。

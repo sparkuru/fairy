@@ -28,14 +28,18 @@ class StepTests(unittest.TestCase):
                 Step.parse(["loop", 2, [[action, "left"]]])
 
     def test_keyboard_keys(self) -> None:
-        for name, expected in (("SHIFT", "shift"), ("S", "s"), ("w", "w"), ("9", "9"), ("SPACE", "space")):
+        for name, expected in (("SHIFT", "shift"), ("S", "s"), ("w", "w"), ("9", "9"), ("SPACE", "space"),
+                               ("CTRL", "ctrl"), ("LEFT", "left"), ("F12", "f12"),
+                               ("SCAN_E01C", "scan_e01c"), ("VK_AB", "vk_ab"), ("XKEY_135", "xkey_135")):
             with self.subTest(name=name):
                 step = Step.parse(["key_down", name])
                 self.assertEqual((step.action, step.key), ("key_down", expected))
                 self.assertEqual(Step.parse(["key_up", name]).key, expected)
 
     def test_rejects_invalid_keyboard_steps(self) -> None:
-        for raw in (["key_down"], ["key_up", "left"], ["key_down", "ctrl"], ["mouse_down", "w"]):
+        for raw in (["key_down"], ["key_up", "unknown"], ["key_down", "scan_00"],
+                    ["key_down", "vk_ff"], ["key_down", "scan_e0011"], ["key_down", "xkey_7"],
+                    ["key_down", "xkey_256"], ["mouse_down", "w"]):
             with self.subTest(raw=raw), self.assertRaises(ConfigError):
                 Step.parse(raw)
 

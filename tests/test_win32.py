@@ -31,11 +31,29 @@ class KeyboardInputTests(unittest.TestCase):
         with patch.object(win32, "require_windows"), patch.object(win32, "user32") as user32:
             with patch.object(win32, "_send") as send:
                 with self.assertRaises(ValueError):
-                    win32.send_key("left", True)
+                    win32.send_key("unknown", True)
+                with self.assertRaisesRegex(ValueError, "X11 keycode"):
+                    win32.send_key("xkey_135", True)
                 user32.MapVirtualKeyW.return_value = 0
                 with self.assertRaises(ValueError):
                     win32.send_key("s", True)
                 send.assert_not_called()
+
+    def test_extended_and_raw_keys_are_replayed_with_correct_flags(self) -> None:
+        with patch.object(win32, "require_windows"), patch.object(win32, "user32") as user32:
+            with patch.object(win32, "_send") as send:
+                user32.MapVirtualKeyW.side_effect = lambda vk, mode: {0xA3: 0xE01D, 0xAB: 0}.get(vk, 0)
+                win32.send_key("rctrl", True)
+                win32.send_key("rctrl", False)
+                win32.send_key("scan_e01c", True)
+                win32.send_key("vk_ab", False)
+        down, up, raw, virtual = [call.args[0].ki for call in send.call_args_list]
+        self.assertEqual((down.wVk, down.wScan, down.dwFlags),
+                         (0, 0x1D, win32.KEYEVENTF_SCANCODE | win32.KEYEVENTF_EXTENDEDKEY))
+        self.assertEqual(up.dwFlags, down.dwFlags | win32.KEYEVENTF_KEYUP)
+        self.assertEqual((raw.wVk, raw.wScan, raw.dwFlags),
+                         (0, 0x1C, win32.KEYEVENTF_SCANCODE | win32.KEYEVENTF_EXTENDEDKEY))
+        self.assertEqual((virtual.wVk, virtual.wScan, virtual.dwFlags), (0xAB, 0, win32.KEYEVENTF_KEYUP))
 
 
 if __name__ == "__main__":

@@ -14,13 +14,6 @@ SLOT_FIRE = 2
 SLOT_NEXT_PROFILE = 3
 SLOT_QUIT = 4
 
-DEFAULT_HOTKEYS = {
-    SLOT_NEXT_MACRO: "F8",
-    SLOT_FIRE: "F9",
-    SLOT_NEXT_PROFILE: "F10",
-    SLOT_QUIT: "F12",
-}
-
 
 def vk_from_name(name: str) -> int:
     """Map a key name such as F8, A or 5 to a virtual-key code."""

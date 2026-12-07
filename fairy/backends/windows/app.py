@@ -16,7 +16,6 @@ from ...engine import MacroRunner, Replayer
 from ...hold import HoldController
 from .hook import MouseHook
 from .hotkeys import (
-    DEFAULT_HOTKEYS,
     SLOT_FIRE,
     SLOT_NEXT_MACRO,
     SLOT_NEXT_PROFILE,
@@ -42,10 +41,10 @@ from .win32 import (
 def _hotkey_mapping(config: AppConfig) -> dict[int, str]:
     """Build the effective hotkey assignments for a configuration."""
     return {
-        SLOT_NEXT_MACRO: config.hotkey("next_macro", DEFAULT_HOTKEYS[SLOT_NEXT_MACRO]),
-        SLOT_FIRE: config.hotkey("fire", DEFAULT_HOTKEYS[SLOT_FIRE]),
-        SLOT_NEXT_PROFILE: config.hotkey("next_profile", DEFAULT_HOTKEYS[SLOT_NEXT_PROFILE]),
-        SLOT_QUIT: config.hotkey("quit", DEFAULT_HOTKEYS[SLOT_QUIT]),
+        SLOT_NEXT_MACRO: config.hotkey("next_macro"),
+        SLOT_FIRE: config.hotkey("fire"),
+        SLOT_NEXT_PROFILE: config.hotkey("next_profile"),
+        SLOT_QUIT: config.hotkey("quit"),
     }
 
 

@@ -12,24 +12,39 @@ import ctypes.wintypes as wintypes
 import sys
 from typing import Optional
 
-from ...model import KEYS
+from ...keys import scan_key, valid_key, virtual_key, x11_keycode
 
 IS_WINDOWS = sys.platform == "win32"
 
 WH_MOUSE_LL = 14
+WH_KEYBOARD_LL = 13
 WM_MOUSEMOVE = 0x0200
+WM_LBUTTONDOWN = 0x0201
+WM_LBUTTONUP = 0x0202
+WM_RBUTTONDOWN = 0x0204
+WM_RBUTTONUP = 0x0205
+WM_MBUTTONDOWN = 0x0207
+WM_MBUTTONUP = 0x0208
 WM_XBUTTONDOWN = 0x020B
 WM_XBUTTONUP = 0x020C
+WM_KEYDOWN = 0x0100
+WM_KEYUP = 0x0101
+WM_SYSKEYDOWN = 0x0104
+WM_SYSKEYUP = 0x0105
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
 PM_REMOVE = 0x0001
 LLMHF_INJECTED = 0x0001
+LLKHF_EXTENDED = 0x0001
+LLKHF_INJECTED = 0x0010
 
 INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
 KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_SCANCODE = 0x0008
 MAPVK_VK_TO_VSC = 0
+MAPVK_VK_TO_VSC_EX = 4
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
@@ -49,7 +64,19 @@ BUTTON_FLAGS = {
     "x1": (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 1),
     "x2": (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 2),
 }
-SPECIAL_KEYS = {"shift": 0x10, "space": 0x20}
+SPECIAL_KEYS = {
+    "shift": 0x10, "rshift": 0xA1, "ctrl": 0x11, "rctrl": 0xA3, "alt": 0x12, "ralt": 0xA5,
+    "space": 0x20, "enter": 0x0D, "tab": 0x09, "esc": 0x1B, "backspace": 0x08, "capslock": 0x14,
+    "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28, "pageup": 0x21, "pagedown": 0x22,
+    "home": 0x24, "end": 0x23, "insert": 0x2D, "delete": 0x2E, "lwin": 0x5B, "rwin": 0x5C,
+    "menu": 0x5D, "numlock": 0x90, "scrolllock": 0x91, "pause": 0x13, "printscreen": 0x2C,
+    "semicolon": 0xBA, "equal": 0xBB, "comma": 0xBC, "minus": 0xBD, "period": 0xBE, "slash": 0xBF,
+    "backtick": 0xC0, "lbracket": 0xDB, "backslash": 0xDC, "rbracket": 0xDD, "apostrophe": 0xDE,
+    "numpad_add": 0x6B, "numpad_subtract": 0x6D,
+    "numpad_multiply": 0x6A, "numpad_divide": 0x6F, "numpad_decimal": 0x6E,
+    **{f"f{number}": 0x6F + number for number in range(1, 25)},
+    **{f"numpad{number}": 0x60 + number for number in range(10)},
+}
 
 
 class POINT(ctypes.Structure):
@@ -60,6 +87,16 @@ class MSLLHOOKSTRUCT(ctypes.Structure):
     _fields_ = [
         ("pt", POINT),
         ("mouseData", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class KBDLLHOOKSTRUCT(ctypes.Structure):
+    _fields_ = [
+        ("vkCode", wintypes.DWORD),
+        ("scanCode", wintypes.DWORD),
         ("flags", wintypes.DWORD),
         ("time", wintypes.DWORD),
         ("dwExtraInfo", ctypes.c_size_t),
@@ -129,6 +166,9 @@ if user32 is not None:
     user32.UnregisterHotKey.argtypes = [ctypes.c_void_p, ctypes.c_int]
     user32.UnregisterHotKey.restype = wintypes.BOOL
 
+if kernel32 is not None:
+    kernel32.GetTickCount.restype = wintypes.DWORD
+
 
 def begin_timer_precision(period_ms: int = 1) -> bool:
     """Ask Windows for a 1 ms timer so short delays keep their resolution."""
@@ -183,20 +223,39 @@ def send_key(key: str, down: bool) -> None:
     """Post a keyboard transition using the key's scan code."""
     require_windows()
     name = key.lower()
-    if name not in KEYS:
+    if not valid_key(name):
         raise ValueError(f"unknown key {key!r}")
-    vk = SPECIAL_KEYS.get(name)
-    if vk is None:
-        vk = ord(name.upper())
-    scan = user32.MapVirtualKeyW(vk, MAPVK_VK_TO_VSC)
-    if not scan:
-        raise ValueError(f"cannot map key {key!r} to a scan code")
+    if x11_keycode(name) is not None:
+        raise ValueError(f"X11 keycode {key!r} cannot be replayed on Windows")
+    parsed_scan = scan_key(name)
+    vk = virtual_key(name)
+    flags = 0 if down else KEYEVENTF_KEYUP
+    if name == "numpad_enter":
+        parsed_scan = (0x1C, True)
+    if parsed_scan is not None:
+        scan, extended = parsed_scan
+        flags |= KEYEVENTF_SCANCODE | (KEYEVENTF_EXTENDEDKEY if extended else 0)
+        vk = 0
+    else:
+        if vk is None:
+            vk = SPECIAL_KEYS.get(name)
+            if vk is None:
+                vk = ord(name.upper())
+        mapped = user32.MapVirtualKeyW(vk, MAPVK_VK_TO_VSC_EX)
+        if not mapped or mapped >> 8 == 0xE1:
+            if virtual_key(name) is None and mapped == 0:
+                raise ValueError(f"cannot map key {key!r} to a scan code")
+            scan = 0
+        else:
+            scan = mapped & 0xFF
+            flags |= KEYEVENTF_SCANCODE | (KEYEVENTF_EXTENDEDKEY if mapped >> 8 == 0xE0 else 0)
+            vk = 0
     payload = INPUT()
     payload.type = INPUT_KEYBOARD
     payload.ki = KEYBDINPUT(
-        wVk=0,
+        wVk=vk,
         wScan=scan,
-        dwFlags=KEYEVENTF_SCANCODE | (0 if down else KEYEVENTF_KEYUP),
+        dwFlags=flags,
         time=0,
         dwExtraInfo=0,
     )
@@ -219,10 +278,10 @@ def send_move_relative(dx: int, dy: int) -> None:
     _send(payload)
 
 
-def install_hook(proc) -> int:
-    """Install a low-level mouse hook; the caller must keep a message pump alive."""
+def install_hook(proc: HOOKPROC, hook_type: int = WH_MOUSE_LL) -> int:
+    """Install a low-level hook; the caller must keep a message pump alive."""
     require_windows()
-    handle = user32.SetWindowsHookExW(WH_MOUSE_LL, proc, None, 0)
+    handle = user32.SetWindowsHookExW(hook_type, proc, None, 0)
     if not handle:
         raise OSError(ctypes.get_last_error(), "SetWindowsHookExW failed")
     return handle

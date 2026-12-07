@@ -26,26 +26,34 @@ fairy/
 ## features
 
 - 自定义鼠标与键盘动作、延时、步骤循环和多 profile: 配置热重载、生成、检查和列表查看
+- 录制鼠标与键盘操作，输出包含延时的宏步骤
 - 相对指针位移和按住执行的宏（`hold: true`）, 用于按住侧键持续转视角这类操作
 - Windows 支持鼠标侧键、全局热键和根据前台窗口标题切换 profile
+- Linux X11 支持录制、回放、鼠标侧键、热键和根据前台窗口标题切换 profile
 - 独立 HID++ 工具可读取罗技设备信息、功能表和 DPI
 
 ## usage
 
 在仓库根目录使用 Python 3.9 或更新版本
 
-Windows 使用方式如下 (需要管理员)
+Windows 和 Linux X11 使用方式如下（Windows 可能需要管理员权限）：
 
 ```sh
-python -m fairy run --config configs/default.json
+python -m fairy run --config configs/template.json
 ```
 
 验证, 列出, 测试
 
 ```sh
-python -m fairy validate --config configs/default.json
-python -m fairy list --config configs/default.json
-python -m fairy test 1 --config configs/default.json --dry-run --log
+python -m fairy validate --config configs/template.json
+python -m fairy list --config configs/template.json
+python -m fairy test 1 --config configs/template.json --dry-run --log
+```
+
+录制输入（Windows / Linux X11，按 F12 结束）：
+
+```sh
+python -m fairy record
 ```
 
 

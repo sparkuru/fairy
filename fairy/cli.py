@@ -54,17 +54,18 @@ def build_parser(prog: str) -> ColoredParser:
         epilog=(
             "\nexamples:\n"
             f"  {prog} init-config configs/my.json\n"
-            f"  {prog} validate --config configs/default.json\n"
-            f"  {prog} list --config configs/default.json\n"
-            f"  {prog} run --config configs/default.json\n"
-            f"  {prog} test 2 --config configs/default.json --dry-run\n"
+            f"  {prog} validate --config configs/template.json\n"
+            f"  {prog} list --config configs/template.json\n"
+            f"  {prog} run --config configs/template.json\n"
+            f"  {prog} test 2 --config configs/template.json --dry-run\n"
+            f"  {prog} record\n"
             f"  {prog} selftest\n"
         ),
     )
     sub = parser.add_subparsers(dest="command")
 
     for name, text in (
-        ("run", "start the native hook and replay macros (Windows)"),
+        ("run", "start the native input monitor and replay macros"),
         ("list", "print profiles, macros and bindings"),
         ("validate", "parse the config and report problems"),
         ("selftest", "check Win32 layouts and step parsing"),
@@ -76,6 +77,10 @@ def build_parser(prog: str) -> ColoredParser:
 
     test = sub.add_parser("test", help=style.paint("replay one macro and exit", style.OK))
     test.add_argument("index", type=int, help=style.paint("1-based macro index across profiles", style.OK))
+
+    record = sub.add_parser("record", help=style.paint("print keyboard and mouse steps", style.OK))
+    record.add_argument("--stop-key", type=str.lower, default="f12", choices=[f"f{i}" for i in range(1, 25)],
+                        help=style.paint("function key used to stop recording (default: F12)", style.OK))
 
     for name in ("run", "list", "validate", "test"):
         sub.choices[name].add_argument("--config", type=Path, required=True,
@@ -190,11 +195,21 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
 
     if command == "init-config":
-        write_default(args.path)
+        try:
+            write_default(args.path)
+        except ConfigError as exc:
+            print(style.paint(f"Error: {exc}", style.ERROR), file=sys.stderr)
+            return 1
         print(f"wrote {args.path}")
         return 0
     if command == "selftest":
         return run_selftest()
+    if command == "record":
+        try:
+            return load_backend().record(stop_key=args.stop_key)
+        except (UnsupportedPlatformError, OSError, RuntimeError) as exc:
+            print(style.paint(f"Error: {exc}", style.ERROR), file=sys.stderr)
+            return 1
 
     config = load_or_fail(args.config)
     if config is None:
@@ -232,8 +247,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.log:
             trace = _trace_step
         print(f"replay {macro.name}: {len(macro.steps)} configured steps, loop={macro.loop}, hold={macro.hold}")
-        applied = replay_once(macro, inject=injector, inject_key=key_injector, move=mover, on_step=trace,
-                              timeout=3.0 if macro.loop else 30.0)
+        try:
+            applied = replay_once(macro, inject=injector, inject_key=key_injector, move=mover, on_step=trace,
+                                  timeout=3.0 if macro.loop else 30.0)
+        except (OSError, RuntimeError, ValueError) as exc:
+            print(style.paint(f"Error: {exc}", style.ERROR), file=sys.stderr)
+            return 1
         print(f"applied {applied} steps")
         return 0
 
@@ -242,4 +261,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     except UnsupportedPlatformError as exc:
         print(style.paint(f"Error: {exc}", style.ERROR), file=sys.stderr)
         return 1
-    return backend.run(config, dry_run=args.dry_run, verbose=args.log, config_path=args.config)
+    try:
+        return backend.run(config, dry_run=args.dry_run, verbose=args.log, config_path=args.config)
+    except (OSError, RuntimeError, ValueError, ConfigError) as exc:
+        print(style.paint(f"Error: {exc}", style.ERROR), file=sys.stderr)
+        return 1

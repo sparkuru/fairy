@@ -25,9 +25,17 @@ class BackendTests(unittest.TestCase):
                 self.assertIs(load_backend(), backend)
         importer.assert_called_once_with(".windows", "fairy.backends")
 
+    def test_linux_backend_is_selected(self) -> None:
+        """Load the Linux implementation when Linux is selected."""
+        backend = object()
+        with patch("fairy.backends.sys.platform", "linux"):
+            with patch("fairy.backends.import_module", return_value=backend) as importer:
+                self.assertIs(load_backend(), backend)
+        importer.assert_called_once_with(".linux", "fairy.backends")
+
     def test_unimplemented_platforms_explain_dry_run(self) -> None:
         """Unsupported platforms receive a useful preview hint."""
-        for platform in ("linux", "darwin"):
+        for platform in ("darwin", "freebsd"):
             with self.subTest(platform=platform):
                 with patch("fairy.backends.sys.platform", platform):
                     with self.assertRaisesRegex(UnsupportedPlatformError, "test --dry-run"):
@@ -64,6 +72,40 @@ class CliTests(unittest.TestCase):
             self.assertEqual(result, 0)
             self.assertIn("applied 1 steps", stdout)
             loader.assert_not_called()
+
+    def test_init_config_copies_the_template(self) -> None:
+        """The generated configuration comes from the shared template."""
+        destination = self.config.parent / "generated.json"
+        result, _, stderr = self.invoke("init-config", str(destination))
+        self.assertEqual((result, stderr), (0, ""))
+        template_path = Path(__file__).resolve().parent.parent / "configs" / "template.json"
+        self.assertEqual(destination.read_text(encoding="utf-8"), template_path.read_text(encoding="utf-8"))
+
+    def test_init_config_reports_missing_template_without_traceback(self) -> None:
+        """A missing template is reported without writing the destination."""
+        destination = self.config.parent / "generated.json"
+        with patch("fairy.template.TEMPLATE_CONFIG_PATH", self.config.parent / "missing.json"):
+            result, _, stderr = self.invoke("init-config", str(destination))
+        self.assertEqual(result, 1)
+        self.assertIn("cannot read config template", stderr)
+        self.assertNotIn("Traceback", stderr)
+        self.assertFalse(destination.exists())
+
+    def test_record_dispatches_without_config(self) -> None:
+        """Recording uses the native backend and supports a different stop key."""
+        record = Mock(return_value=0)
+        with patch("fairy.cli.load_backend", return_value=SimpleNamespace(record=record)):
+            result, _, stderr = self.invoke("record", "--stop-key", "F11")
+        self.assertEqual((result, stderr), (0, ""))
+        record.assert_called_once_with(stop_key="f11")
+
+    def test_record_reports_unsupported_platform(self) -> None:
+        """Recording explains when there is no native backend."""
+        with patch("fairy.cli.load_backend", side_effect=UnsupportedPlatformError("unsupported")):
+            result, _, stderr = self.invoke("record")
+        self.assertEqual(result, 1)
+        self.assertIn("unsupported", stderr)
+        self.assertNotIn("Traceback", stderr)
 
     def test_live_commands_report_unsupported_platform(self) -> None:
         """Live commands return a readable error without a backend."""
