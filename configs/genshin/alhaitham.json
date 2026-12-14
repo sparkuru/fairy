@@ -13,6 +13,7 @@
       "name": "艾尔海森",
       "macros": [
         {
+          "id": "mirrors",
           "name": "三镜：N3D × 2 → N1C → N3D × 2",
           "steps": [
             ["mouse_down", "left"], ["delay", 50], ["mouse_up", "left"], ["delay", 350],

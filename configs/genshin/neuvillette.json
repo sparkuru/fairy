@@ -13,6 +13,7 @@
       "name": "那维莱特",
       "macros": [
         {
+          "id": "spin",
           "name": "古龙之大权",
           "hold": true,
           "steps": [

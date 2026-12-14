@@ -1,3 +1,4 @@
+- `daily.json`：按列表顺序轮换个宏。每个 `文件名.id` 独立占一组。支持直接引用同目录下其他配置文件的 id
 - `mavuika.json`：玛薇卡双玛头，参考 [【三步教会你火神双码头，及SZSZZP手法（附宏）】](https://www.bilibili.com/video/BV1YoFDzjEcV/)。两条宏、热键和参数保持不变。
 - `neuvillette.json`：那维莱特古龙只大权，手动蓄力喷水后按住 X2 持续横向转视角，松开立即停止；不接管左键、不自动蓄力、不判断喷水状态
   | 字段                | 说明                                                         |

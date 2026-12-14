@@ -89,3 +89,29 @@ Windows 热键支持 `F1`–`F24`、`A`–`Z` 和 `0`–`9`；Linux X11 热键�
 | `configs/fps.json` | 桌面和游戏 profile，游戏标题示例为 `Counter-Strike` |
 | `configs/genshin/mavuika.json` | 玛薇卡双玛头，多段连招 |
 | `configs/genshin/neuvillette.json` | 龙王喷射转圈，按住执行 + 相对位移 |
+
+## 组合同目录的配置
+
+在入口文件中用 `include` 按顺序导入其他文件的全部 profile 和宏。例如在 `configs/genshin/` 下可以这样组合两个角色：
+
+```json
+{
+  "include": ["hutao.json", "mavuika.json"]
+}
+```
+
+入口也可以写自己的 `profiles`，它们排在导入的组之前。按钮、热键和自动窗口切换由入口设置，省略时沿用模板默认值。修改任一引用文件都会触发热重载，读取或校验失败时继续使用上一次有效配置。
+
+只接受同目录下的普通 JSON 文件名，不支持路径、符号链接、重复引用、自引用或嵌套引用。完整示例见 [daily.json](../configs/genshin/daily.json)。
+
+### 按 ID 选取单个宏
+
+在源文件的宏对象里给 `name` 增加一个同级字段 `"id": "spin"`。ID 在同一文件内唯一，区分大小写，可用英文字母、数字、下划线和短横线，保留字 `json`（含大小写变体）除外。改显示名或移动宏的位置不会影响引用。没有 ID 的宏仍可随整个文件导入。
+
+```json
+{
+  "include": ["mavuika.szszzp", "neuvillette.spin"]
+}
+```
+
+点号前是去掉 `.json` 的文件名，后面是宏 ID。每条引用生成一个独立的单宏 profile，沿用原组名、窗口条件和宏参数。用 X1 或 F10 按列表切换。可以混用整文件与单宏引用，也可以从同一文件选取多个不同 ID。

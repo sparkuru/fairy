@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 from ... import style
-from ...config import parse_config
+from ...config import parse_snapshot, read_snapshot
 from ...engine import MacroRunner, Replayer
 from ...hold import HoldController
 from .hook import MouseHook
@@ -69,7 +69,7 @@ class App:
         self.macro_index = 0
         self._quit = False
         self.config_path = config_path.absolute() if config_path is not None else None
-        self._config_snapshot: Optional[bytes] = None
+        self._config_snapshot: Optional[dict[Path, bytes]] = None
         self._config_unavailable = False
         self._retry_reload_at = 0.0
         self._reload_error: Optional[str] = None
@@ -191,8 +191,8 @@ class App:
         if self.config_path is None:
             return
         try:
-            content = self.config_path.read_bytes()
-        except OSError as exc:
+            content = read_snapshot(self.config_path, self._config_snapshot)
+        except (OSError, ConfigError, UnicodeError) as exc:
             self._config_unavailable = True
             self._report_reload_error(str(exc))
             return
@@ -202,7 +202,7 @@ class App:
         if content == self._config_snapshot and (not self._retry_reload_at or now < self._retry_reload_at):
             return
         try:
-            config = parse_config(content.decode("utf-8-sig"))
+            config = parse_snapshot(content)
         except (ConfigError, UnicodeError) as exc:
             self._config_snapshot = content
             self._retry_reload_at = 0.0

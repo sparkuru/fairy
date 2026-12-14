@@ -13,6 +13,7 @@
       "name": "双玛头",
       "macros": [
         {
+          "id": "combo",
           "name": "z+(szszzp)*3",
           "steps": [
             ["mouse_down", "left"], ["delay", 360],
@@ -47,6 +48,7 @@
           ]
         },
         {
+          "id": "szszzp",
           "name": "szszzp",
           "steps": [
             ["mouse_down", "left"], ["delay", 200],

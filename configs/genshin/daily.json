@@ -1,0 +1,9 @@
+{
+  "include": [
+    "hutao.aaz10",
+    "mavuika.combo",
+    "mavuika.szszzp",
+    "neuvillette.spin",
+    "alhaitham.mirrors"
+  ]
+}
