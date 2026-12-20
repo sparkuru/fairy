@@ -41,6 +41,18 @@ python -m fairy record
 
 Linux 需要 X11 桌面、XInput 2.1 和系统库 `libX11`、`libXi`、`libXtst`，无需额外 Python 包或读取 `/dev/input` 的权限。程序必须能连接当前用户的 X11 显示服务；原生 Wayland 桌面暂不支持。X11 的结束键会同时传给当前应用。
 
+## 导入 X-Mouse 模拟按键
+
+复制动作串，去掉标题。短串可直接传入，长串可保存为 UTF-8 文件。省略 `-o` 会打印 JSON，指定 `-o` 会覆盖目标文件。
+
+```powershell
+python -m fairy.xmouse '{PRESS}e{WAITMS:320}{RELEASE}e{WAITMS:620}{LMB}q'
+python -m fairy.xmouse -i macro.txt --name '示例' -o configs/example.json
+python -m fairy validate --config configs/example.json
+```
+
+支持英文字母和数字键（忽略大小写）、`{LMB}`、`{RMB}`、`{MMB}`、前缀 `{PRESS}` / `{RELEASE}` 和 `{WAITMS:毫秒}`。换行会忽略，空格、未知指令和未配对的按下或松开会报错。点按立即按下并松开，仅保留显式等待。生成的配置使用模板默认热键，宏 ID 为 `combo`。
+
 ## 宏运行
 
 ```powershell
